@@ -18,7 +18,7 @@ from backend.libs.websockets import report_websocket_exception, run_route
 from backend.llm.prompt_budget import TEXT_SUMMARY_TARGET_WORDS, count_words
 from backend.llm.summarize import summarize_text
 from backend.security import decode_access_token
-from backend.storage import UserData, get_user_data_from_storage
+from backend.storage import UserData, UserDataNotFoundError, get_user_data_from_storage
 from backend.timer import Stopwatch
 from backend.typing import SummarizeRequest, SummarizeResponse, UserSettings
 from backend.unmute_handler import UnmuteHandler
@@ -58,14 +58,13 @@ def get_current_user_from_bearer(bearer: str) -> UserData:
             detail="Invalid token payload",
         )
 
-    user = get_user_data_from_storage(email)
-    if not user:
+    try:
+        return get_user_data_from_storage(email)
+    except UserDataNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
-        )
-
-    return user
+        ) from None
 
 
 def get_current_user(

@@ -27,9 +27,17 @@ def login(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Password-based login is disabled",
         )
-    user = get_user_data_from_storage(form_data.username)
+    try:
+        user = get_user_data_from_storage(form_data.username)
+    except UserDataNotFoundError:
+        user = None
 
-    if not user or not verify_password(form_data.password, user.hashed_password):
+    # Accounts created with Google have no password hash to verify against.
+    if (
+        not user
+        or not user.hashed_password
+        or not verify_password(form_data.password, user.hashed_password)
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
