@@ -114,6 +114,12 @@ def delete_conversation(
     conversation_id: int,
     user: Annotated[UserData, Depends(get_current_user)],
 ):
+    # A negative index would delete from the end of the list.
+    if not 0 <= conversation_id < len(user.conversations):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Conversation not found",
+        )
     del user.conversations[conversation_id]
     user.save()
 
